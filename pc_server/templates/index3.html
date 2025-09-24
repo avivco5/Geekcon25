@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Path Planner Control Center</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #202020;
+            color: #eee;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+        h1 {
+            background: #111;
+            padding: 15px;
+            margin: 0;
+            color: #66ccff;
+        }
+        .feed {
+            margin-top: 20px;
+        }
+        .feed img {
+            border: 2px solid #444;
+            border-radius: 10px;
+            max-width: 960px;
+            width: 100%;
+            cursor: crosshair;
+        }
+        #status {
+            margin-top: 15px;
+            color: #0f0;
+        }
+        .controls {
+            margin-top: 25px;
+        }
+        .controls button {
+            background: #333;
+            border: 2px solid #66ccff;
+            border-radius: 8px;
+            color: #eee;
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .controls button:hover {
+            background: #66ccff;
+            color: #111;
+        }
+    </style>
+</head>
+<body>
+    <h1>Path Planner Control Center</h1>
+
+    <div class="feed">
+        <h3>Camera with Detection & Path</h3>
+        <img id="pathFeed" src="{{ url_for('live_path_feed') }}" alt="Path Feed"
+             onclick="sendTarget(event)">
+    </div>
+
+    <div id="status">Click on the video to set target</div>
+
+    <div class="controls">
+        <button onclick="sendCommand('siren')">🚨 Toggle Siren</button>
+        <button onclick="sendCommand('drone')">🛸 Launch Drone (Camera)</button>
+        <button onclick="sendCommand('auto')">🤖 Start Autonomous Drive</button>
+    </div>
+
+    <script>
+        function sendTarget(event) {
+            const img = event.target;
+            const rect = img.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+
+            fetch("/set_target", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ x: x, y: y })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("status").textContent =
+                    "Target set at (" + x.toFixed(2) + ", " + y.toFixed(2) + ")";
+            })
+            .catch(err => {
+                document.getElementById("status").textContent = "Error: " + err;
+            });
+        }
+
+        function sendCommand(action) {
+            fetch("/command", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: action })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById("status").textContent = data.message;
+            })
+            .catch(err => {
+                document.getElementById("status").textContent = "Error: " + err;
+            });
+        }
+    </script>
+</body>
+</html>

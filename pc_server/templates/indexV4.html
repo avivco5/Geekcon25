@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Interactive Table Control</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; }
+        .video-container { position: relative; display: inline-block; margin: 10px; }
+        #overhead-video { cursor: crosshair; }
+        .orders { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Interactive Table Control</h1>
+
+    <div class="video-container">
+        <h2>Gesture Feed</h2>
+        <img id="gesture-video" src="{{ url_for('gesture_feed') }}" width="640" height="480">
+        <br>
+        <button onclick="toggleGestureSource()">Toggle Source (Gesture/Raspberry)</button>
+    </div>
+
+    <div class="video-container">
+        <h2>Overhead View</h2>
+        <img id="overhead-video" src="{{ url_for('overhead_feed') }}" width="640" height="480">
+    </div>
+
+    <div class="orders">
+        <h2>Orders Queue</h2>
+        <ul id="orders-list"></ul>
+        <button onclick="removeOrder()">Remove First Order</button>
+    </div>
+
+    <script>
+        const gestureVideo = document.getElementById('gesture-video');
+        let showingRaspberry = false;
+
+        function toggleGestureSource() {
+            if (showingRaspberry) {
+                gestureVideo.src = "{{ url_for('gesture_feed') }}";
+                showingRaspberry = false;
+            } else {
+                gestureVideo.src = "http://127.0.0.1:9000/video_feed";  // שינוי ל-HTTP MJPEG Stream
+                showingRaspberry = true;
+            }
+        }
+
+        const overheadVideo = document.getElementById('overhead-video');
+        overheadVideo.addEventListener('click', function(event) {
+            const rect = overheadVideo.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+
+            fetch('/send_to_client', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({x: x, y: y})
+            }).then(response => response.json())
+              .then(data => console.log(data));
+        });
+
+        function fetchOrders() {
+            fetch('/orders')
+                .then(response => response.json())
+                .then(data => {
+                    const list = document.getElementById('orders-list');
+                    list.innerHTML = '';
+                    data.forEach(order => {
+                        const li = document.createElement('li');
+                        li.innerText = order;
+                        list.appendChild(li);
+                    });
+                });
+        }
+
+        function removeOrder() {
+            fetch('/orders', { method: 'DELETE' })
+                .then(() => fetchOrders());
+        }
+
+        // Refresh orders every 2 seconds
+        setInterval(fetchOrders, 2000);
+        fetchOrders();
+    </script>
+</body>
+</html>

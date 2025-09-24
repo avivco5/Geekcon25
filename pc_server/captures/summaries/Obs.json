@@ -1,0 +1,12 @@
+{
+  "timestamp": "2025-09-20T03:25:50",
+  "frame_index": 20,
+  "source": "camera:0",
+  "image": "summaries\\frame_f000020_20250920-032550.png",
+  "objects": [],
+  "counts": {
+    "total": 0,
+    "targets": 0,
+    "obstacles": 0
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "timestamp": "2025-09-24T07:00:44Z",
+  "prompts": [
+    "person",
+    "chair",
+    "bottle",
+    "lamp",
+    "remote",
+    "window",
+    "picture"
+  ],
+  "forced_obstacles": [
+    "bottle",
+    "chair",
+    "lamp",
+    "picture",
+    "remote",
+    "window"
+  ],
+  "count": 4,
+  "instances": [
+    {
+      "type": 0,
+      "class": "person",
+      "centroid": {
+        "x": 316,
+        "y": 240
+      },
+      "bbox": {
+        "x1": 130,
+        "y1": 1,
+        "x2": 503,
+        "y2": 480
+      }
+    },
+    {
+      "type": 1,
+      "class": "picture",
+      "centroid": {
+        "x": 616,
+        "y": 164
+      },
+      "bbox": {
+        "x1": 592,
+        "y1": 95,
+        "x2": 640,
+        "y2": 233
+      }
+    },
+    {
+      "type": 1,
+      "class": "picture",
+      "centroid": {
+        "x": 548,
+        "y": 57
+      },
+      "bbox": {
+        "x1": 529,
+        "y1": 2,
+        "x2": 567,
+        "y2": 112
+      }
+    },
+    {
+      "type": 1,
+      "class": "picture",
+      "centroid": {
+        "x": 611,
+        "y": 43
+      },
+      "bbox": {
+        "x1": 582,
+        "y1": 0,
+        "x2": 640,
+        "y2": 87
+      }
+    }
+  ]
+}

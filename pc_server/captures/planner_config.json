@@ -1,0 +1,19 @@
+{
+  "prompts": [
+    "person",
+    "chair",
+    "bottle",
+    "lamp",
+    "remote",
+    "window",
+    "picture"
+  ],
+  "forced_obstacles": [
+    "chair",
+    "bottle",
+    "lamp",
+    "remote",
+    "window",
+    "picture"
+  ]
+}

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Path Planner Control Center</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #202020;
+            color: #eee;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            background: #111;
+            padding: 15px;
+            margin: 0;
+            color: #66ccff;
+        }
+
+        .feed {
+            margin-top: 20px;
+        }
+
+        .feed img {
+            border: 2px solid #444;
+            border-radius: 10px;
+            max-width: 960px;
+            width: 100%;
+            cursor: crosshair;
+        }
+
+        #status {
+            margin-top: 15px;
+            color: #0f0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Path Planner Control Center</h1>
+
+    <div class="feed">
+        <h3>Camera with Detection & Path</h3>
+        <img id="pathFeed" src="{{ url_for('live_path_feed') }}" alt="Path Feed" onclick="sendTarget(event)">
+        <div style="margin-top:10px">
+            <button onclick="createCaptures(1)">Create 1 Capture</button>
+            <button onclick="createCaptures(3)">Create 3 Captures</button>
+            <select id="mockKind">
+                <option value="diagonal">Diagonal</option>
+                <option value="sine">Sine</option>
+                <option value="zigzag">ZigZag</option>
+                <option value="figure8">Figure-8</option>
+            </select>
+            <button onclick="createMockPath()">Create Mock Path</button>
+            <button onclick="toggleMock(true)">Enable Mock Mode</button>
+            <button onclick="toggleMock(false)">Disable Mock Mode</button>
+        </div>
+
+        <div style="margin-top:14px; border-top:1px solid #444; padding-top:10px">
+            <h3>Manual Control</h3>
+            <div>
+                <button onclick="sendDrive(0.6, 0)">Forward</button>
+                <button onclick="sendDrive(-0.6, 0)">Reverse</button>
+                <button onclick="sendDrive(0, -0.6)">Left</button>
+                <button onclick="sendDrive(0, 0.6)">Right</button>
+                <button onclick="sendStop()">Stop</button>
+            </div>
+            <div style="margin-top:8px">
+                <button onclick="droneToggle(true)">Drone Activate</button>
+                <button onclick="droneToggle(false)">Drone Deactivate</button>
+                <button style="margin-left:10px; background:#b22; color:#fff" onclick="fireGun()">FIRE</button>
+            </div>
+            <div style="margin-top:6px; color:#aaa">Keyboard: W/A/S/D to drive, Space = Stop, F = Fire, R = Drone toggle</div>
+        </div>
+    </div>
+
+    <div id="status">Click on the video to set target</div>
+
+    <script>
+        function sendTarget(event) {
+            const img = event.target;
+            const rect = img.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+
+            fetch("/set_target", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ x: x, y: y })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById("status").textContent =
+                        "Target set at (" + x.toFixed(2) + ", " + y.toFixed(2) + ")";
+                })
+                .catch(err => {
+                    document.getElementById("status").textContent = "Error: " + err;
+                });
+        }
+
+        function createCaptures(n) {
+            fetch("/create_captures", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ n })
+            })
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById("status").textContent =
+                        `Created ${d.created?.length || 0} capture(s)`;
+                })
+                .catch(err => {
+                    document.getElementById("status").textContent = `Error: ${err}`;
+                });
+        }
+
+        function createMockPath() {
+            const kind = document.getElementById('mockKind').value;
+            fetch("/mock_path", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ num_points: 120, kind })
+            }).then(r => r.json()).then(d => {
+                if (d.status === 'ok') {
+                    document.getElementById("status").textContent = `Mock path created (${d.kind}): ${d.path_json}`;
+                } else {
+                    document.getElementById("status").textContent = `Failed to create mock path`;
+                }
+            }).catch(err => {
+                document.getElementById("status").textContent = `Error: ${err}`;
+            });
+        }
+
+        function toggleMock(enable) {
+            fetch("/mock_mode", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ enable })
+            }).then(r => r.json()).then(d => {
+                document.getElementById("status").textContent = `Mock mode: ${d.mock_mode}`;
+            }).catch(err => {
+                document.getElementById("status").textContent = `Error: ${err}`;
+            });
+        }
+
+        // Manual control helpers
+        function sendDrive(forward, turn) {
+            fetch('/manual/drive', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ forward, turn })
+            }).then(r => r.json()).then(d => {
+                document.getElementById('status').textContent = `Drive -> PWM L:${d.pwm_left?.toFixed?.(2)}, R:${d.pwm_right?.toFixed?.(2)} | PDM L:${d.pdm_left}, R:${d.pdm_right}`;
+            }).catch(err => {
+                document.getElementById('status').textContent = `Error: ${err}`;
+            })
+        }
+
+        function sendStop() {
+            fetch('/manual/stop', { method: 'POST' })
+                .then(r => r.json()).then(d => {
+                    document.getElementById('status').textContent = 'Stopped';
+                }).catch(err => {
+                    document.getElementById('status').textContent = `Error: ${err}`;
+                })
+        }
+
+        function droneToggle(activate) {
+            fetch('/manual/drone', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ activate })
+            }).then(r => r.json()).then(d => {
+                document.getElementById('status').textContent = `Drone: ${d.drone}`;
+            }).catch(err => {
+                document.getElementById('status').textContent = `Error: ${err}`;
+            })
+        }
+
+        function fireGun() {
+            fetch('/manual/fire', { method: 'POST' })
+                .then(r => r.json()).then(d => {
+                    document.getElementById('status').textContent = 'FIRE sent';
+                }).catch(err => {
+                    document.getElementById('status').textContent = `Error: ${err}`;
+                })
+        }
+
+        // Keyboard controls: W/A/S/D, Space=stop, F=fire, R=drone toggle
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w') { sendDrive(0.7, 0); e.preventDefault(); }
+            else if (k === 's') { sendDrive(-0.7, 0); e.preventDefault(); }
+            else if (k === 'a') { sendDrive(0, -0.7); e.preventDefault(); }
+            else if (k === 'd') { sendDrive(0, 0.7); e.preventDefault(); }
+            else if (k === ' ') { sendStop(); e.preventDefault(); }
+            else if (k === 'f') { fireGun(); e.preventDefault(); }
+            else if (k === 'r') { droneToggle(true); e.preventDefault(); }
+        });
+    </script>
+</body>
+
+</html>
